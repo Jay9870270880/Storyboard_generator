@@ -1,0 +1,105 @@
+<!doctype html>
+<html>
+<head>
+  <title>Pitch Visualizer — Create Storyboard</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <style>
+    body { font-family: system-ui, -apple-system, Roboto, "Helvetica Neue", Arial; padding:20px; background:#f8fafc; color:#0f172a; }
+    .container{ max-width:900px; margin:0 auto; }
+    textarea{ width:100%; min-height:160px; padding:12px; font-size:14px; }
+    .controls{ margin-top:12px; display:flex; gap:12px; align-items:center;}
+    button{ padding:10px 16px; border-radius:8px; background:#0ea5e9; color:white; border:none; cursor:pointer;}
+    label{ font-size:14px; }
+    .small{ font-size:13px; color:#334155;}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>The Pitch Visualizer</h1>
+    <p class="small">Paste a short customer success story or pitch paragraph (3–6 sentences). Choose a style, then click generate.</p>
+<form id="storyForm">
+  <label for="narrative">Narrative</label>
+  <textarea id="narrative" placeholder="Paste text here...">Our product helped Acme Corp reduce churn by 35% within six months. The team implemented the dashboard quickly and saw adoption increase. Customers reported faster response times and improved satisfaction scores.</textarea>
+
+  <div class="controls">
+    <label>Style:
+      <select id="style">
+        {% for s in styles %}
+        <option value="{{ s }}">{{ s.replace('_',' ').title() }}</option>
+        {% endfor %}
+      </select>
+    </label>
+
+    <label>Character (optional)
+      <input id="character" placeholder="Shared character description (helps consistency)" style="padding:6px;margin-left:6px;">
+    </label>
+
+    <label style="margin-left:8px;">
+      <input type="checkbox" id="refine" checked> LLM prompt refine
+    </label>
+
+    <button type="submit">Generate Storyboard</button>
+  </div>
+</form>
+
+<!-- Results container -->
+<div id="results"></div>
+
+<script>
+document.getElementById("storyForm").addEventListener("submit", async function(e) {
+  e.preventDefault();
+
+  const narrative = document.getElementById("narrative").value;
+  const character = document.getElementById("character").value;
+  const style = document.getElementById("style").value;
+  const refine = document.getElementById("refine").checked;
+
+  const payload = {
+    narrative: narrative,
+    character: character,
+    style: style,
+    refine: refine
+  };
+
+  const resultsDiv = document.getElementById("results");
+  resultsDiv.innerHTML = "<p>Generating storyboard, please wait...</p>";
+
+  try {
+    const response = await fetch("/generate", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify(payload)
+    });
+
+    const data = await response.json();
+
+    if (data.error) {
+      resultsDiv.innerHTML = `<p style="color:red;">Error: ${data.error}</p>`;
+      return;
+    }
+
+    // Display storyboard panels
+    let html = `<h2>Refined Narrative</h2><p>${data.refined_narrative.replace(/\n/g, "<br>")}</p><hr>`;
+    data.panels.forEach((panel, idx) => {
+      html += `<h3>Panel ${idx+1}</h3>`;
+      html += `<p>${panel.text.replace(/\n/g, "<br>")}</p>`;
+      if (panel.image) {
+        html += `<img src="${panel.image}" style="max-width:400px;"><br>`;
+      }
+    });
+
+    resultsDiv.innerHTML = html;
+
+  } catch (err) {
+    resultsDiv.innerHTML = `<p style="color:red;">Request failed: ${err}</p>`;
+  }
+});
+</script>
+
+    <hr />
+    <p class="small">Tip: Use a single customer and consistent character descriptors to improve cross-panel consistency.</p>
+  </div>
+</body>
+</html>

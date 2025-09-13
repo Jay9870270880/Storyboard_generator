@@ -1,0 +1,10 @@
+flask==2.3.2
+Jinja2==3.1.2
+requests==2.31.0
+spacy==3.7.5
+python-dotenv==1.0.0
+openai==1.107.2
+
+
+# Optional for local image generation:
+# diffusers, accelerate, torch (large, only if you want local generation)
